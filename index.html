@@ -342,6 +342,46 @@
 
 
     @media (max-width: 900px) {
+      .app:not(.has-image) {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+      
+      .app:not(.has-image) .panel {
+        width: 100%;
+        max-width: 400px;
+        border: none;
+        background: transparent;
+      }
+
+      .app:not(.has-image) .panel .control,
+      .app:not(.has-image) .panel .toggle-block {
+         /* Keep controls hidden initially for simplicity or show them? */
+         /* The user said "not in the mobile app only the reveal amount field should be visible and when the user uppload the file..." */
+         /* This implies the controls other than upload should be hidden even initially? Or at least not distract. */
+         /* Let's keep existing logic regarding controls inside panel */
+      }
+
+      .app:not(.has-image) .stage {
+        display: none;
+      }
+
+      .app.has-image .panel {
+        display: none;
+      }
+
+      .app.has-image {
+        grid-template-rows: 1fr;
+      }
+
+      .app.has-image .stage {
+        padding-top: 20px;
+        order: unset;
+        height: 100vh;
+      }
+    
       .app {
         grid-template-columns: 1fr;
         grid-template-rows: auto 1fr;
@@ -366,9 +406,39 @@
       }
 
       /* Keep reveal amount visible but styling */
+      .stage-reveal .input-pair > .value-input {
+        display: block;
+        width: 100%;
+        text-align: center;
+      }
+      
+      .stage-reveal .input-pair {
+        display: grid;
+        grid-template-columns: 1fr 70px;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .stage-reveal .label-row {
+        /* Hide label row to save space? or keep "Reveal Amount" + Value text? */
+        /* User said "only the reveal amount". The value text is useful. */
+        display: flex; 
+        margin-bottom: 8px;
+        justify-content: center;
+      }
+
+      .control.stage-reveal {
+        /* Ensure specific styling for the container */
+        background: transparent;
+        padding: 0 20px;
+        margin-bottom: 20px;
+      }
+
       .stage-reveal {
         width: 100%;
         margin-bottom: 10px;
+        /* Force override display:none from somewhere else if present? */
+        display: grid !important; 
       }
       
       .stage-top .reveal-btn {
@@ -898,6 +968,8 @@
 
           fileNameEl.textContent = file.name;
           setStatus(`Image loaded: ${state.imageWidth}×${state.imageHeight}. Blur blocks: ${blocks.length}.`);
+          
+          document.querySelector('.app').classList.add('has-image');
         };
 
         img.onerror = () => setStatus('Could not read the image. Please try another file.');
