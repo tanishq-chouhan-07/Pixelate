@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Image Pixelator & Revealer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0a0a0a;
+      --panel: #1a1a1a;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #ffffff;
+      --muted: #888888;
+      --accent: #0070f3;
+      --accent-soft: rgba(0, 112, 243, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+    }
+
+    .panel {
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      min-height: 118px;
+      padding: 16px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone:focus-visible,
+    .dropzone.active {
+      border-color: var(--accent);
+      color: #d4e8ff;
+      background: linear-gradient(180deg, rgba(0, 112, 243, 0.08), rgba(0, 112, 243, 0.02));
+      outline: none;
+    }
+
+    .file-name {
+      margin: 8px 2px 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      min-height: 1.1em;
+      word-break: break-all;
+    }
+
+    .control {
+      display: grid;
+      gap: 10px;
+    }
+
+    .input-pair {
+      display: grid;
+      grid-template-columns: 1fr 92px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .value-input {
+      width: 100%;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #161616;
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .value-input:focus,
+    .value-input:hover {
+      border-color: var(--accent);
+    }
+
+    .label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .value {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--progress, 0%), #2a2a2a var(--progress, 0%), #2a2a2a 100%);
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 0 var(--accent-soft);
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 0 6px var(--accent-soft);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--accent);
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-block {
+      display: grid;
+      gap: 10px;
+    }
+
+    .mode-select {
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #161616;
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    .mode-select:hover,
+    .mode-select:focus {
+      border-color: var(--accent);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .toggle-text {
+      font-size: 0.82rem;
+      color: var(--muted);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .toggle-text.active {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .switch {
+      position: relative;
+      width: 58px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      background: #2a2a2a;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .switch-track::before {
+      content: '';
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      top: 3px;
+      left: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .switch input:checked + .switch-track {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch input:checked + .switch-track::before {
+      transform: translateX(25px);
+    }
+
+    .reveal-btn {
+      margin-top: 8px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #fff;
+      height: 42px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .reveal-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .reveal-btn:active {
+      transform: translateY(1px);
+    }
+
+    .status {
+      margin: 2px 2px 0;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.35;
+      min-height: 2.2em;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      padding: 28px;
+      min-width: 0;
+    }
+
+    .stage-top {
+      width: 100%;
+      display: flex;
+      justify-content: flex-end;
+      align-items: end;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stage-reveal {
+      width: min(520px, 100%);
+      margin: 0;
+      gap: 8px;
+    }
+
+    .stage-reveal .label {
+      font-size: 0.82rem;
+    }
+
+    .stage-reveal .input-pair {
+      grid-template-columns: 1fr 86px;
+    }
+
+    .stage-top .reveal-btn {
+      margin-top: 0;
+      min-width: 120px;
+    }
+
+    .canvas-shell {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      min-height: 320px;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: calc(100vh - 80px);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      background: #111;
+      image-rendering: pixelated;
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr auto;
+      }
+
+      .stage {
+        order: 1;
+        padding: 14px 12px 120px;
+      }
+
+      .stage-top {
+        justify-content: stretch;
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .stage-reveal {
+        width: 100%;
+      }
+
+      .panel {
+        order: 2;
+        position: sticky;
+        bottom: 0;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        background: rgba(26, 26, 26, 0.88);
+        backdrop-filter: blur(14px);
+        padding: 14px 14px 16px;
+        gap: 12px;
+      }
+
+      .title,
+      .subtitle {
+        display: none;
+      }
+
+      canvas {
+        max-height: calc(100vh - 230px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel">
+      <div>
+        <h1 class="title">Image Pixelator & Revealer</h1>
+        <p class="subtitle">Creator Studio Controls</p>
+      </div>
+
+      <input id="imageInput" type="file" accept="image/*" hidden />
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload image">
+        Drag & Drop or Click to Upload
+      </div>
+      <p id="fileName" class="file-name"></p>
+
+      <div class="control">
+        <div class="label-row">
+          <span class="label">Grid Resolution</span>
+          <span class="value" id="blockSizeValue">20px</span>
+        </div>
+        <div class="input-pair">
+          <input id="blockSize" type="range" min="5" max="50" step="1" value="20" />
+          <input id="blockSizeNumber" class="value-input" type="number" min="5" max="50" step="1" value="20" />
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="label-row">
+          <span class="label">Blur Index</span>
+          <span class="value" id="blurAmountValue">8px</span>
+        </div>
+        <div class="input-pair">
+          <input id="blurAmount" type="range" min="0" max="100" step="1" value="8" />
+          <input id="blurAmountNumber" class="value-input" type="number" min="0" max="30" step="1" value="8" />
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="label-row">
+          <span class="label">Blur Opacity</span>
+          <span class="value" id="blurOpacityValue">100%</span>
+        </div>
+        <div class="input-pair">
+          <input id="blurOpacity" type="range" min="0" max="100" step="1" value="100" />
+          <input id="blurOpacityNumber" class="value-input" type="number" min="0" max="100" step="1" value="100" />
+        </div>
+      </div>
+
+      <div class="toggle-block">
+        <div class="label-row">
+          <span class="label">Reveal Mode</span>
+        </div>
+        <select id="revealMode" class="mode-select">
+          <option value="top">From Top</option>
+          <option value="bottom">From Bottom</option>
+          <option value="spiral-in-out">Spiral (Inside Out)</option>
+          <option value="spiral-out-in">Spiral (Outside In)</option>
+        </select>
+      </div>
+
+      <p id="status" class="status">Upload an image to begin.</p>
+    </aside>
+
+    <section class="stage">
+      <div class="stage-top">
+        <div class="control stage-reveal">
+          <div class="label-row">
+            <span class="label">Reveal Amount</span>
+            <span class="value" id="revealCountValue">0</span>
+          </div>
+          <div class="input-pair">
+            <input id="revealCount" type="range" min="0" max="0" step="1" value="0" />
+            <input id="revealCountNumber" class="value-input" type="number" min="0" max="0" step="1" value="0" />
+          </div>
+        </div>
+        <button id="revealBtn" class="reveal-btn" type="button">Reveal</button>
+      </div>
+      <div class="canvas-shell">
+        <canvas id="outputCanvas" width="900" height="500"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const imageInput = document.getElementById('imageInput');
+    const dropzone = document.getElementById('dropzone');
+    const fileNameEl = document.getElementById('fileName');
+    const blockSizeInput = document.getElementById('blockSize');
+    const blockSizeNumberInput = document.getElementById('blockSizeNumber');
+    const blockSizeValue = document.getElementById('blockSizeValue');
+    const revealCountInput = document.getElementById('revealCount');
+    const revealCountNumberInput = document.getElementById('revealCountNumber');
+    const revealCountValue = document.getElementById('revealCountValue');
+    const blurAmountInput = document.getElementById('blurAmount');
+    const blurAmountNumberInput = document.getElementById('blurAmountNumber');
+    const blurAmountValue = document.getElementById('blurAmountValue');
+    const blurOpacityInput = document.getElementById('blurOpacity');
+    const blurOpacityNumberInput = document.getElementById('blurOpacityNumber');
+    const blurOpacityValue = document.getElementById('blurOpacityValue');
+    const revealModeInput = document.getElementById('revealMode');
+    const revealBtn = document.getElementById('revealBtn');
+    const statusEl = document.getElementById('status');
+    const canvas = document.getElementById('outputCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const state = {
+      imageLoaded: false,
+      image: null,
+      blurredCanvas: null,
+      file: null,
+      imageWidth: 0,
+      imageHeight: 0,
+      rows: 0,
+      cols: 0,
+      blocks: []
+    };
+
+    function setStatus(message) {
+      statusEl.textContent = message;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function getSafeNumberInputValue(inputEl, fallback) {
+      const min = Number(inputEl.min ?? Number.NEGATIVE_INFINITY);
+      const max = Number(inputEl.max ?? Number.POSITIVE_INFINITY);
+      const parsed = Number.parseInt(inputEl.value, 10);
+      if (!Number.isFinite(parsed)) {
+        return fallback;
+      }
+      return clamp(parsed, min, max);
+    }
+
+    function setRangeProgress(rangeEl) {
+      const min = Number(rangeEl.min || 0);
+      const max = Number(rangeEl.max || 100);
+      const val = Number(rangeEl.value || 0);
+      const progress = max === min ? 0 : ((val - min) / (max - min)) * 100;
+      rangeEl.style.setProperty('--progress', `${progress}%`);
+    }
+
+    function computeBlocks(width, height, blockSize) {
+      const blocks = [];
+      let rows = 0;
+      let cols = 0;
+      for (let y = 0; y < height; y += blockSize) {
+        let colCount = 0;
+        for (let x = 0; x < width; x += blockSize) {
+          blocks.push({
+            x,
+            y,
+            w: Math.min(blockSize, width - x),
+            h: Math.min(blockSize, height - y)
+          });
+          colCount += 1;
+        }
+        cols = Math.max(cols, colCount);
+        rows += 1;
+      }
+      return { blocks, rows, cols };
+    }
+
+    function getRevealIndices(count, direction) {
+      const total = state.blocks.length;
+      const safeCount = clamp(count, 0, total);
+      const indices = [];
+
+      if (direction === 'top') {
+        for (let i = 0; i < safeCount; i += 1) {
+          indices.push(i);
+        }
+      } else {
+        for (let i = total - 1; i >= total - safeCount; i -= 1) {
+          indices.push(i);
+        }
+      }
+
+      return indices;
+    }
+
+    function getCenterSpiralOrder(rows, cols) {
+      const total = rows * cols;
+      if (total === 0) {
+        return [];
+      }
+
+      const order = [];
+      const seen = new Set();
+      let row = Math.floor(rows / 2);
+      let col = Math.floor(cols / 2);
+
+      function pushIfValid(r, c) {
+        if (r < 0 || r >= rows || c < 0 || c >= cols) {
+          return;
+        }
+        const idx = r * cols + c;
+        if (seen.has(idx)) {
+          return;
+        }
+        seen.add(idx);
+        order.push(idx);
+      }
+
+      pushIfValid(row, col);
+
+      const directions = [
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0]
+      ];
+
+      let stepLength = 1;
+      let directionIndex = 0;
+
+      while (order.length < total) {
+        for (let repeat = 0; repeat < 2; repeat += 1) {
+          const [dr, dc] = directions[directionIndex % 4];
+          for (let step = 0; step < stepLength; step += 1) {
+            row += dr;
+            col += dc;
+            pushIfValid(row, col);
+            if (order.length >= total) {
+              break;
+            }
+          }
+          directionIndex += 1;
+          if (order.length >= total) {
+            break;
+          }
+        }
+        stepLength += 1;
+      }
+
+      return order;
+    }
+
+    function getRevealIndicesByMode(count, mode) {
+      const total = state.blocks.length;
+      const safeCount = clamp(count, 0, total);
+
+      if (mode === 'top' || mode === 'bottom') {
+        return getRevealIndices(safeCount, mode);
+      }
+
+      const spiral = getCenterSpiralOrder(state.rows, state.cols);
+      if (mode === 'spiral-out-in') {
+        return spiral.slice(Math.max(0, spiral.length - safeCount));
+      }
+
+      return spiral.slice(0, safeCount);
+    }
+
+    function getModeLabel(mode) {
+      if (mode === 'top') return 'from top';
+      if (mode === 'bottom') return 'from bottom';
+      if (mode === 'spiral-in-out') return 'spiral inside out';
+      return 'spiral outside in';
+    }
+
+    function createEdgeExtendedCanvas(image, width, height, pad) {
+      const extended = document.createElement('canvas');
+      extended.width = width + pad * 2;
+      extended.height = height + pad * 2;
+      const extCtx = extended.getContext('2d');
+
+      extCtx.drawImage(image, pad, pad, width, height);
+
+      extCtx.drawImage(image, 0, 0, width, 1, pad, 0, width, pad);
+      extCtx.drawImage(image, 0, height - 1, width, 1, pad, pad + height, width, pad);
+
+      extCtx.drawImage(image, 0, 0, 1, height, 0, pad, pad, height);
+      extCtx.drawImage(image, width - 1, 0, 1, height, pad + width, pad, pad, height);
+
+      extCtx.drawImage(image, 0, 0, 1, 1, 0, 0, pad, pad);
+      extCtx.drawImage(image, width - 1, 0, 1, 1, pad + width, 0, pad, pad);
+      extCtx.drawImage(image, 0, height - 1, 1, 1, 0, pad + height, pad, pad);
+      extCtx.drawImage(image, width - 1, height - 1, 1, 1, pad + width, pad + height, pad, pad);
+
+      return extended;
+    }
+
+    function buildBlurredCanvas() {
+      if (!state.image) {
+        state.blurredCanvas = null;
+        return;
+      }
+
+      const blurPx = Math.max(0, Number.parseInt(blurAmountInput.value, 10) || 0);
+      const width = state.imageWidth;
+      const height = state.imageHeight;
+      const resultCanvas = document.createElement('canvas');
+      resultCanvas.width = width;
+      resultCanvas.height = height;
+      const resultCtx = resultCanvas.getContext('2d');
+
+      if (blurPx === 0) {
+        resultCtx.drawImage(state.image, 0, 0, width, height);
+        state.blurredCanvas = resultCanvas;
+        return;
+      }
+
+      const pad = Math.max(2, Math.ceil(blurPx * 2));
+      const extendedCanvas = createEdgeExtendedCanvas(state.image, width, height, pad);
+      const blurredExtendedCanvas = document.createElement('canvas');
+      blurredExtendedCanvas.width = extendedCanvas.width;
+      blurredExtendedCanvas.height = extendedCanvas.height;
+      const blurredExtendedCtx = blurredExtendedCanvas.getContext('2d');
+
+      blurredExtendedCtx.filter = `blur(${blurPx}px)`;
+      blurredExtendedCtx.drawImage(extendedCanvas, 0, 0);
+      blurredExtendedCtx.filter = 'none';
+
+      resultCtx.drawImage(
+        blurredExtendedCanvas,
+        pad,
+        pad,
+        width,
+        height,
+        0,
+        0,
+        width,
+        height
+      );
+
+      state.blurredCanvas = resultCanvas;
+    }
+
+    function drawBaseImage() {
+      if (!state.image) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(state.image, 0, 0, state.imageWidth, state.imageHeight);
+    }
+
+    function drawOverlay(revealedSet = new Set()) {
+      if (!state.blurredCanvas) {
+        return;
+      }
+      const opacity = (Number.parseInt(blurOpacityInput.value, 10) || 0) / 100;
+      ctx.globalAlpha = clamp(opacity, 0, 1);
+      for (let i = 0; i < state.blocks.length; i += 1) {
+        if (revealedSet.has(i)) continue;
+        const block = state.blocks[i];
+        ctx.drawImage(
+          state.blurredCanvas,
+          block.x,
+          block.y,
+          block.w,
+          block.h,
+          block.x,
+          block.y,
+          block.w,
+          block.h
+        );
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function revealBlocks() {
+      if (!state.imageLoaded) {
+        setStatus('Upload an image first.');
+        return;
+      }
+
+      const revealCount = Number.parseInt(revealCountInput.value, 10) || 0;
+      const mode = revealModeInput.value;
+      const revealIndices = getRevealIndicesByMode(revealCount, mode);
+
+      drawBaseImage();
+      drawOverlay(new Set(revealIndices));
+
+      setStatus(`Revealed ${revealIndices.length} blocks out of ${state.blocks.length} (${getModeLabel(mode)}), blur ${blurAmountInput.value}px.`);
+    }
+
+    function syncBlockSizeFromRange() {
+      blockSizeNumberInput.value = blockSizeInput.value;
+      blockSizeValue.textContent = `${blockSizeInput.value}px`;
+      setRangeProgress(blockSizeInput);
+    }
+
+    function syncBlockSizeFromNumber() {
+      const safe = getSafeNumberInputValue(blockSizeNumberInput, Number(blockSizeInput.value));
+      blockSizeNumberInput.value = String(safe);
+      blockSizeInput.value = String(safe);
+      blockSizeValue.textContent = `${safe}px`;
+      setRangeProgress(blockSizeInput);
+    }
+
+    function syncRevealFromRange() {
+      revealCountNumberInput.value = revealCountInput.value;
+      revealCountValue.textContent = revealCountInput.value;
+      setRangeProgress(revealCountInput);
+    }
+
+    function syncRevealFromNumber() {
+      const safe = getSafeNumberInputValue(revealCountNumberInput, Number(revealCountInput.value));
+      revealCountNumberInput.value = String(safe);
+      revealCountInput.value = String(safe);
+      revealCountValue.textContent = String(safe);
+      setRangeProgress(revealCountInput);
+    }
+
+    function syncBlurAmountFromRange() {
+      blurAmountNumberInput.value = blurAmountInput.value;
+      blurAmountValue.textContent = `${blurAmountInput.value}px`;
+      setRangeProgress(blurAmountInput);
+    }
+
+    function syncBlurAmountFromNumber() {
+      const safe = getSafeNumberInputValue(blurAmountNumberInput, Number(blurAmountInput.value));
+      blurAmountNumberInput.value = String(safe);
+      blurAmountInput.value = String(safe);
+      blurAmountValue.textContent = `${safe}px`;
+      setRangeProgress(blurAmountInput);
+    }
+
+    function syncBlurOpacityFromRange() {
+      blurOpacityNumberInput.value = blurOpacityInput.value;
+      blurOpacityValue.textContent = `${blurOpacityInput.value}%`;
+      setRangeProgress(blurOpacityInput);
+    }
+
+    function syncBlurOpacityFromNumber() {
+      const safe = getSafeNumberInputValue(blurOpacityNumberInput, Number(blurOpacityInput.value));
+      blurOpacityNumberInput.value = String(safe);
+      blurOpacityInput.value = String(safe);
+      blurOpacityValue.textContent = `${safe}%`;
+      setRangeProgress(blurOpacityInput);
+    }
+
+    function loadImageFromFile(file) {
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        const img = new Image();
+
+        img.onload = () => {
+          const blockSize = Number.parseInt(blockSizeInput.value, 10) || 20;
+          const grid = computeBlocks(img.naturalWidth, img.naturalHeight, blockSize);
+          const blocks = grid.blocks;
+
+          state.imageLoaded = true;
+          state.image = img;
+          state.file = file;
+          state.imageWidth = img.naturalWidth;
+          state.imageHeight = img.naturalHeight;
+          state.rows = grid.rows;
+          state.cols = grid.cols;
+          state.blocks = blocks;
+
+          canvas.width = state.imageWidth;
+          canvas.height = state.imageHeight;
+
+          revealCountInput.max = String(blocks.length);
+          revealCountInput.value = '0';
+          revealCountNumberInput.max = String(blocks.length);
+          revealCountNumberInput.value = '0';
+          revealCountValue.textContent = '0';
+          setRangeProgress(revealCountInput);
+
+          buildBlurredCanvas();
+
+          drawBaseImage();
+          drawOverlay();
+
+          fileNameEl.textContent = file.name;
+          setStatus(`Image loaded: ${state.imageWidth}×${state.imageHeight}. Blur blocks: ${blocks.length}.`);
+        };
+
+        img.onerror = () => setStatus('Could not read the image. Please try another file.');
+        img.src = reader.result;
+      };
+
+      reader.onerror = () => setStatus('Failed to load file.');
+      reader.readAsDataURL(file);
+    }
+
+    function handleFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        setStatus('Please upload a valid image file.');
+        return;
+      }
+      loadImageFromFile(file);
+    }
+
+    dropzone.addEventListener('click', () => imageInput.click());
+    dropzone.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        imageInput.click();
+      }
+    });
+
+    imageInput.addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      handleFile(file);
+    });
+
+    ['dragenter', 'dragover'].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.add('active');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((eventName) => {
+      dropzone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        dropzone.classList.remove('active');
+      });
+    });
+
+    dropzone.addEventListener('drop', (event) => {
+      const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+      handleFile(file);
+    });
+
+    blockSizeInput.addEventListener('input', () => {
+      syncBlockSizeFromRange();
+    });
+
+    blockSizeNumberInput.addEventListener('input', () => {
+      syncBlockSizeFromNumber();
+    });
+
+    blockSizeInput.addEventListener('change', () => {
+      if (state.file) {
+        loadImageFromFile(state.file);
+      }
+    });
+
+    blockSizeNumberInput.addEventListener('change', () => {
+      syncBlockSizeFromNumber();
+      if (state.file) {
+        loadImageFromFile(state.file);
+      }
+    });
+
+    revealCountInput.addEventListener('input', () => {
+      syncRevealFromRange();
+    });
+
+    revealCountNumberInput.addEventListener('input', () => {
+      syncRevealFromNumber();
+    });
+
+    blurAmountInput.addEventListener('input', () => {
+      syncBlurAmountFromRange();
+    });
+
+    blurAmountNumberInput.addEventListener('input', () => {
+      syncBlurAmountFromNumber();
+    });
+
+    blurAmountInput.addEventListener('change', () => {
+      if (state.imageLoaded) {
+        buildBlurredCanvas();
+        revealBlocks();
+      }
+    });
+
+    blurAmountNumberInput.addEventListener('change', () => {
+      syncBlurAmountFromNumber();
+      if (state.imageLoaded) {
+        buildBlurredCanvas();
+        revealBlocks();
+      }
+    });
+
+    blurOpacityInput.addEventListener('input', () => {
+      syncBlurOpacityFromRange();
+      if (state.imageLoaded) {
+        revealBlocks();
+      }
+    });
+
+    blurOpacityNumberInput.addEventListener('input', () => {
+      syncBlurOpacityFromNumber();
+      if (state.imageLoaded) {
+        revealBlocks();
+      }
+    });
+
+    revealBtn.addEventListener('click', revealBlocks);
+
+    syncBlockSizeFromRange();
+    syncRevealFromRange();
+    syncBlurAmountFromRange();
+    syncBlurOpacityFromRange();
+    setRangeProgress(blockSizeInput);
+    setRangeProgress(revealCountInput);
+    setRangeProgress(blurAmountInput);
+    setRangeProgress(blurOpacityInput);
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  </script>
+</body>
+</html>
